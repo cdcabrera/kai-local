@@ -1,0 +1,5 @@
+.agent
+.env
+.last-model
+node_modules/
+repo/

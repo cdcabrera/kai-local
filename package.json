@@ -1,0 +1,26 @@
+{
+  "name": "kai-local",
+  "version": "0.0.0",
+  "description": "Clone Konveyor KAI and run Ollama + KAI MCP server + client via Podman Compose",
+  "private": true,
+  "scripts": {
+    "clone": "node scripts/clone.js",
+    "ensure-deploy-files": "node scripts/ensure-deploy-files.js",
+    "build": "node scripts/clone.js && node scripts/ensure-deploy-files.js && node scripts/compose.js build",
+    "build-images": "node scripts/compose.js build",
+    "up": "node scripts/compose.js up -d ollama kai-mcp-server",
+    "down": "node scripts/compose.js down",
+    "client": "node scripts/compose.js run --rm kai-client",
+    "pull-model": "node scripts/pull-model.js",
+    "setup": "npm run build",
+    "logs": "node scripts/compose.js logs -f",
+    "start": "node scripts/start.js"
+  },
+  "keywords": [
+    "kai",
+    "mcp",
+    "ollama",
+    "podman"
+  ],
+  "license": "MIT"
+}

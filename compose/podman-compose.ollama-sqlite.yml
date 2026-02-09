@@ -1,0 +1,60 @@
+# Podman Compose: Ollama (LLM) + KAI MCP server (SQLite) + KAI client
+# Everything containerized; LLM runs in Ollama container, SQLite is a file in a volume.
+#
+# Usage (from this directory):
+#   export KAI_LLM_PARAMS='{"model": "llama3.2", "model_provider": "ollama"}'
+#   podman compose -f podman-compose.ollama-sqlite.yml up -d ollama kai-mcp-server
+#   podman exec -it kai-ollama ollama run llama3.2   # one-time: pull model
+#   podman compose -f podman-compose.ollama-sqlite.yml run --rm kai-client
+#
+# Stop:
+#   podman compose -f podman-compose.ollama-sqlite.yml down
+
+services:
+  ollama:
+    image: docker.io/ollama/ollama
+    container_name: kai-ollama
+    volumes:
+      # Bind mount so models are on the host (visible path). Default: ./ollama-data
+      # relative to this compose file (repo/.../tools/deploy/ollama-data). Override with:
+      #   OLLAMA_DATA_DIR=/path/on/host (in .env or export) for a different location.
+      - ${OLLAMA_DATA_DIR:-./ollama-data}:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  kai-mcp-server:
+    build:
+      context: ../..
+      dockerfile: tools/deploy/Containerfile
+    image: kai-mcp-solution-server:latest
+    container_name: kai-mcp-server
+    depends_on:
+      - ollama
+    ports:
+      - "8000:8000"
+    environment:
+      KAI_DB_DSN: "sqlite+aiosqlite:////data/kai.db"
+      KAI_LLM_PARAMS: "${KAI_LLM_PARAMS}"
+      OLLAMA_HOST: "http://ollama:11434"
+      MOUNT_PATH: "${MOUNT_PATH:-/}"
+    volumes:
+      # Bind mount so the SQLite DB is on the host (visible path). Default: ./kai-data
+      # Override with KAI_DATA_DIR in .env or export for a different location.
+      - ${KAI_DATA_DIR:-./kai-data}:/data
+
+  kai-client:
+    build:
+      context: ../..
+      dockerfile: tools/deploy/Clientfile
+    image: kai-mcp-client:latest
+    container_name: kai-mcp-client
+    depends_on:
+      - kai-mcp-server
+    environment:
+      MCP_HOST: kai-mcp-server
+      MCP_PORT: "8000"
+    command: ["python", "tests/mcp_client.py", "--transport", "http", "--host", "kai-mcp-server", "--port", "8000"]
+    profiles:
+      - tools
+
+volumes: {}

@@ -1,0 +1,19 @@
+# KAI MCP test client container.
+# Runs the Python mcp_client against kai-mcp-server (host kai-mcp-server, port 8000).
+# Build context: kai_mcp_solution_server (parent of tools/deploy).
+
+FROM docker.io/library/python:3.12-slim
+
+WORKDIR /app
+
+COPY pyproject.toml .
+COPY README.md .
+COPY src/ ./src/
+RUN pip install --no-cache-dir .
+
+COPY tests/ ./tests/
+
+ENV MCP_HOST=kai-mcp-server
+ENV MCP_PORT=8000
+
+CMD ["python", "tests/mcp_client.py", "--transport", "http", "--host", "kai-mcp-server", "--port", "8000"]
